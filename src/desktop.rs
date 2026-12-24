@@ -156,32 +156,9 @@ async fn try_ask(
     }
 }
 
-/// Puts `text` on the clipboard: KDE's clipboard service first, then
-/// `wl-copy` if it's installed.
-pub async fn copy_to_clipboard(text: &str) -> bool {
-    let klipper = async {
-        let conn = zbus::Connection::session().await?;
-        conn.call_method(
-            Some("org.kde.klipper"),
-            "/klipper",
-            Some("org.kde.klipper.klipper"),
-            "setClipboardContents",
-            &(text,),
-        )
-        .await?;
-        zbus::Result::Ok(())
-    };
-    match klipper.await {
-        Ok(()) => return true,
-        Err(e) => tracing::debug!("klipper clipboard failed: {e}"),
+/// Opens `url` in the default browser.
+pub fn open_url(url: &str) {
+    if let Err(e) = std::process::Command::new("xdg-open").arg(url).spawn() {
+        tracing::warn!("couldn't open {url}: {e}");
     }
-    let copied = tokio::process::Command::new("wl-copy")
-        .arg(text)
-        .status()
-        .await
-        .is_ok_and(|s| s.success());
-    if !copied {
-        tracing::warn!("couldn't copy to the clipboard (no klipper or wl-copy)");
-    }
-    copied
 }

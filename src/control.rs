@@ -117,6 +117,12 @@ impl Control {
         }
     }
 
+    /// The QR code page, as opened on the PC itself (from the tray).
+    pub fn qr_page_url(&self) -> String {
+        let port = self.address.rsplit(':').next().unwrap_or("4444");
+        format!("http://localhost:{port}/qr")
+    }
+
     pub fn with_input(mut self, available: bool) -> Self {
         self.input_available = available;
         self

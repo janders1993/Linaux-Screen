@@ -11,7 +11,6 @@ use crate::desktop;
 
 struct ScreenTray {
     control: Arc<Control>,
-    runtime: tokio::runtime::Handle,
     viewers: Vec<Viewer>,
     stop_at: Option<Instant>,
     audio_target: Option<std::net::SocketAddr>,
@@ -179,15 +178,10 @@ impl ksni::Tray for ScreenTray {
         menu.extend(self.control_items());
         menu.extend([
             StandardItem {
-                label: format!("Copy address ({})", self.control.address),
-                icon_name: "edit-copy".into(),
+                label: format!("Show QR code ({})", self.control.address),
+                icon_name: "view-barcode-qr".into(),
                 activate: Box::new(|this: &mut Self| {
-                    let address = this.control.address.clone();
-                    this.runtime.spawn(async move {
-                        if desktop::copy_to_clipboard(&address).await {
-                            desktop::notify("Address copied", &address).await;
-                        }
-                    });
+                    desktop::open_url(&this.control.qr_page_url())
                 }),
                 ..Default::default()
             }
@@ -227,7 +221,6 @@ impl ksni::Tray for ScreenTray {
 pub async fn run(control: Arc<Control>) {
     let tray = ScreenTray {
         control: control.clone(),
-        runtime: tokio::runtime::Handle::current(),
         viewers: Vec::new(),
         stop_at: None,
         audio_target: None,
