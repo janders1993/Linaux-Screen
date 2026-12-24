@@ -179,7 +179,7 @@ async fn main() -> Result<()> {
     }
     desktop::notify(
         "Second screen ready",
-        &format!("Open {address} on your phone or tablet"),
+        &format!("Open {address} on your phone or tablet, or choose Show QR code in the tray and scan it"),
     )
     .await;
 

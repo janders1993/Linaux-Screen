@@ -47,8 +47,8 @@ The PC side is Linux only. On Windows, use spacedesk.
 ### Connect a device
 
 1. **On the PC,** open **Linaux Screen** from the app menu (or KRunner, Alt+Space). The first time, KDE asks you to allow screen sharing and remote control. The app remembers your answer, so you're normally only asked once. Allowing remote control here doesn't let any device in by itself; see [Controlling the PC](#controlling-the-pc).
-2. A notification shows the address, like `http://192.168.1.20:4444`. A tray icon appears while it runs, and its menu can copy the address for you.
-3. **On the device,** open that address in the browser. Tap the screen to go fullscreen. A home-screen bookmark makes this one tap next time.
+2. A notification shows the address, like `http://192.168.1.20:4444`. A tray icon appears while it runs.
+3. **On the device,** scan the QR code: choose **Show QR code** in the tray, point the phone or tablet's camera at it and tap the link. Or type the address into the browser. Tap the screen to go fullscreen. A home-screen bookmark makes this one tap next time.
 
 **When you're done,** close the browser tab. A minute after the last device leaves, the app stops by itself and the extra monitor disappears.
 
@@ -61,7 +61,7 @@ All connected devices show the same screen, scaled to fit, with black bars where
 ### The tray menu
 
 - **Who's connected:** for example *iPad (192.168.1.120)*.
-- **Copy address**
+- **Show QR code:** opens a page on the PC with a QR code of the address, to scan with your phone or tablet. The page only opens on the PC itself.
 - **Sound output:** *This PC*, or any connected device. Nothing changes until you pick. Sound goes back to the PC when you pick *This PC*, the device disconnects, or the app stops.
 - **Control requests:** *iPad wants to control this PC*, with **Accept** / **Deny**. While a device has control: *iPad has control — Revoke*.
 - **Restart:** also switches to a newly installed version.

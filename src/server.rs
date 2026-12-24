@@ -92,6 +92,9 @@ pub async fn run(
             get(|| async { png(APPLE_TOUCH_ICON) }),
         )
         .route("/icon-192.png", get(|| async { png(ICON_192) }))
+        // A QR code of the address, opened from the tray. Only for the PC
+        // itself: other devices already know the address.
+        .route("/qr", get(qr_page))
         .route("/ws", get(ws_handler))
         .with_state(state);
 
@@ -101,6 +104,67 @@ pub async fn run(
     )
     .await?;
     Ok(())
+}
+
+async fn qr_page(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    State(state): State<Arc<AppState>>,
+) -> axum::response::Response {
+    if !peer.ip().is_loopback() {
+        return (
+            axum::http::StatusCode::FORBIDDEN,
+            "Only available on the PC itself.",
+        )
+            .into_response();
+    }
+    match qr_html(&state.control.address) {
+        Some(html) => (
+            [(axum::http::header::CACHE_CONTROL, "no-store")],
+            Html(html),
+        )
+            .into_response(),
+        None => (
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            "Couldn't make the QR code.",
+        )
+            .into_response(),
+    }
+}
+
+/// A plain page with a QR code of `address` and the address underneath. No
+/// scripts, nothing loaded from elsewhere.
+fn qr_html(address: &str) -> Option<String> {
+    let code = qrcode::QrCode::new(address.as_bytes()).ok()?;
+    let svg = code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(360, 360)
+        .quiet_zone(true)
+        .build();
+    // The address is ours (an IP and a port), but escape it anyway.
+    let shown = address
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    Some(format!(
+        r#"<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linaux Screen — scan to connect</title>
+<style>
+  body {{ margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 18px; background: #0f766e; color: #ccfbf1;
+         font: 18px system-ui, sans-serif; text-align: center; padding: 16px; box-sizing: border-box; }}
+  .qr {{ background: #fff; padding: 12px; border-radius: 16px; line-height: 0; }}
+  .qr svg {{ width: min(70vmin, 420px); height: auto; }}
+  .addr {{ font: 600 26px ui-monospace, monospace; color: #fff; }}
+  .hint {{ opacity: .85; max-width: 32em; }}
+</style></head><body>
+<h1 style="margin:0;font-size:24px">Scan to open the second screen</h1>
+<div class="qr">{svg}</div>
+<div class="addr">{shown}</div>
+<div class="hint">Point your phone or tablet's camera at the code and tap the link.
+It must be on the same Wi-Fi as this PC. You can close this tab afterwards.</div>
+</body></html>"#
+    ))
 }
 
 async fn ws_handler(
@@ -327,4 +391,15 @@ async fn say_bye(ws_tx: &mut SplitSink<WebSocket, Message>, reason: &str) {
         let _ = ws_tx.send(Message::Text(text.into())).await;
     }
     let _ = ws_tx.send(Message::Close(None)).await;
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn qr_page_shows_the_address() {
+        let html = super::qr_html("http://192.168.1.20:4444").unwrap();
+        assert!(html.contains("<svg"));
+        assert!(html.contains("http://192.168.1.20:4444"));
+        assert!(!html.contains("<script"));
+    }
 }
